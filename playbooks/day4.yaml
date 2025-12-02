@@ -1,0 +1,10 @@
+- name: Uses of Tags Includes Modular Playbook
+  hosts: docker_nodes
+  become: true 
+
+  vars:
+
+  tasks:
+    - include_tasks: tasks/users.yml 
+    - include_tasks: tasks/packages.yml 
+     

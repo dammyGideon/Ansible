@@ -1,0 +1,52 @@
+# Scenario: Install Packages and Ensure Services Are Running
+# Goal:
+# Install nginx only if it’s not already installed.
+# Start and enable the nginx service only if it’s installed.
+# Create a file /etc/motd with a welcome message only if it doesn’t already exist.
+# Display debug messages for each task showing whether it changed something or skipped.
+
+
+- name: Day 3 Lab 2 - Package and Service Conditional Setup
+  hosts: docker_nodes
+  become: true
+
+  vars:
+    welcome_message: "Welcome to your server!"
+    service_name: nginx
+    package_name: nginx
+
+  tasks:
+    - name: Install nginx if not present
+      apt:
+        name: "{{ package_name }}"
+        state: present
+      register: package_install
+      ignore_errors: yes
+      become: yes
+
+    - name: Show nginx installation result
+      debug:
+        msg: "Package '{{ package_name }}' was {{ 'installed' if package_install.changed else 'already installed or failed' }}"
+
+    - name: Ensure nginx service is running
+      service:
+        name: "{{ service_name }}"
+        state: started
+        enabled: yes
+      when: package_install.changed
+      register: service_status
+
+    - name: Show nginx service status
+      debug:
+        msg: "Service '{{ service_name }}' was {{ 'started and enabled' if service_status.changed else 'already running' }}"
+
+    - name: Create /etc/motd if it doesn't exist
+      copy:
+        dest: /etc/motd
+        content: "{{ welcome_message }}"
+        force: no
+      register: motd_file
+
+    - name: Show /etc/motd creation result
+      debug:
+        msg: "/etc/motd was {{ 'created' if motd_file.changed else 'already exists' }}"

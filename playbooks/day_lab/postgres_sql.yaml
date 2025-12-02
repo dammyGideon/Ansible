@@ -1,0 +1,34 @@
+- name: Configure PostgreSQL installation
+  hosts: docker_nodes
+  become: true
+
+  vars:
+    postgres_packages:
+      - postgresql
+      - postgresql-client
+      - postgresql-contrib
+
+  tasks:
+
+    - name: Install PostgreSQL packages
+      apt:
+        name: "{{ postgres_packages }}"
+        state: present
+        update_cache: yes
+      register: package_install
+
+    - name: Check installation status
+      debug:
+        msg: "PostgreSQL packages were {{ 'installed' if package_install.changed else 'already present' }}"
+
+    - name: Start PostgreSQL service
+      service:
+        name: postgresql
+        state: started
+        enabled: yes
+      when: package_install.changed
+      register: service_status
+
+    - name: Service status message
+      debug:
+        msg: "PostgreSQL service is {{ 'started now' if service_status.changed else 'already running' }}"

@@ -1,0 +1,40 @@
+- name: Day 2 - Variables, Facts, Register & Loops
+  hosts: docker_nodes
+  become: true
+
+  vars:
+    users_to_create:
+      - dev1
+      - dev2
+      - dev3
+    package_list:
+      - git
+      - curl
+
+  tasks:
+
+    - name: Show OS version using facts
+      debug:
+        msg: "OS: {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }}"
+
+    - name: Create multiple users using loop
+      user:
+        name: "{{ item }}"
+        state: present
+      loop: "{{ users_to_create }}"
+
+    - name: Install multiple packages
+      apt:
+        name: "{{ item }}"
+        state: present
+        update_cache: true
+      loop: "{{ package_list }}"
+
+    - name: Check if nginx is running
+      command: systemctl status nginx
+      register: nginx_status
+      ignore_errors: true   # systemctl returns non-zero if service isn't running
+
+    - name: Show nginx output
+      debug:
+        msg: "{{ nginx_status.stdout }}"

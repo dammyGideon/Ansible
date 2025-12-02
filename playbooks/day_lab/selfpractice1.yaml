@@ -1,0 +1,96 @@
+# ✅ Practice Scenario for You
+# Scenario:
+# Configure a web server environment.
+# Install nginx if not installed.
+# Ensure nginx is running and enabled only if it was installed.
+# Create /etc/motd with a welcome message only if the file does not exist.
+# Add a /etc/custom.conf configuration file if it doesn’t exist and contains a specific line.
+# Restart nginx if the config file was created or updated.
+# Show messages for every task using register and debug.
+
+
+- name: Configure a web server environment
+  hosts: docker_nodes
+  become: true
+
+  vars:
+    package_name: nginx
+    service_name: nginx
+    welcome_message: "Welcome To Ansible"
+    only_if_not_exist: true
+    custom_conf_path: /etc/custom.conf
+    required_line: "managed_by_ansible=true"
+
+  tasks:
+    # -------------------------------
+    # INSTALL PACKAGE
+    # -------------------------------
+    - name: Install nginx package
+      apt:
+        name: "{{ package_name }}"
+        state: present
+      register: package_install
+      ignore_errors: yes
+      become: yes
+
+    - name: Output installation result
+      debug:
+        msg: "Package '{{ package_name }}' was {{ 'installed' if package_install.changed else 'already installed' }}"
+
+    # -------------------------------
+    # SERVICE START (ONLY IF INSTALLED)
+    # -------------------------------
+    - name: Ensure nginx is running and enabled only if it was installed
+      service:
+        name: "{{ service_name }}"
+        state: started
+        enabled: yes
+      when: package_install.changed
+      register: service_status
+
+    - name: Output nginx service status
+      debug:
+        msg: "Service '{{ service_name }}' is {{ 'started now' if service_status.changed else 'already running' }}"
+
+    # -------------------------------
+    # CREATE /etc/motd ONLY IF FILE DOES NOT EXIST
+    # -------------------------------
+    - name: Create /etc/motd only if not exists
+      copy:
+        dest: /etc/motd
+        content: "{{ welcome_message }}"
+        force: no
+      when: only_if_not_exist
+      register: motd_file
+
+    - name: Output motd result
+      debug:
+        msg: "/etc/motd was {{ 'created' if motd_file.changed else 'already exists' }}"
+
+    # -------------------------------
+    # CREATE /etc/custom.conf AND ENSURE REQUIRED LINE EXISTS
+    # -------------------------------
+    - name: Ensure custom.conf exists with required line
+      lineinfile:
+        path: "{{ custom_conf_path }}"
+        line: "{{ required_line }}"
+        create: yes
+      register: custom_conf_update
+
+    - name: Output custom.conf update result
+      debug:
+        msg: "/etc/custom.conf was {{ 'created or updated' if custom_conf_update.changed else 'already correct' }}"
+
+    # -------------------------------
+    # RESTART NGINX IF CONFIG WAS UPDATED
+    # -------------------------------
+    - name: Restart nginx if custom config changed
+      service:
+        name: "{{ service_name }}"
+        state: restarted
+      when: custom_conf_update.changed
+      register: restart_status
+
+    - name: Output nginx restart result
+      debug:
+        msg: "Nginx was {{ 'restarted due to config changes' if custom_conf_update.changed else 'not restarted' }}"

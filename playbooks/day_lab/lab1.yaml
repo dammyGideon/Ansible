@@ -1,0 +1,44 @@
+- name: Day 3 - Handlers, Conditionals, Blocks
+  hosts: docker_nodes
+  become: true
+
+  vars:
+    deploy_nginx: true
+
+  tasks:
+
+    - name: Install nginx if deploy_nginx is true
+      apt:
+        name: nginx
+        state: present
+      when: deploy_nginx
+      notify: Restart nginx
+
+    - name: Ensure nginx config exists
+      copy:
+        src: nginx.conf
+        dest: /etc/nginx/nginx.conf
+      notify: Restart nginx
+
+    - name: Run a block of tasks
+      block:
+        - name: Create test file
+          file:
+            path: /tmp/testfile.txt
+            state: touch
+
+        - name: Show message
+          debug:
+            msg: "Test file created!"
+      rescue:
+        - debug:
+            msg: "Block failed!"
+      always:
+        - debug:
+            msg: "Block finished execution"
+
+  handlers:
+    - name: Restart nginx
+      service:
+        name: nginx
+        state: restarted

@@ -1,0 +1,38 @@
+version: "3.9"
+
+services:
+  control:
+    build:
+      context: .
+      dockerfile: Dockerfile.control
+    container_name: ansible-control
+    volumes:
+      - ./playbooks:/home/ansible/playbooks
+    networks:
+      - ansible-net
+    tty: true
+
+  node1:
+    image: ubuntu:22.04
+    container_name: managed-node1
+    command: sleep infinity
+    networks:
+      - ansible-net
+    tty: true
+
+  node2:
+    image: ubuntu:22.04
+    container_name: managed-node2
+    command: sleep infinity
+    networks:
+      - ansible-net
+    tty: true
+
+networks:
+  ansible-net:
+    driver: bridge
+
+
+
+
+#docker exec -it -u root ansible-control bash

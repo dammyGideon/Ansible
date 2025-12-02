@@ -1,0 +1,58 @@
+# Scenario: Conditional Group and User Setup
+# Goal:
+# Create a Linux group only if it doesn’t exist.
+# Create a user and assign them to the group only if the user doesn’t exist.
+# Display messages indicating whether the group and user were created or already existed.
+# If the user exists but is not in the group, add them to the group.
+
+- name: Day 3 Lab 1- Conditional User Creation 
+  hosts: docker_nodes
+  become: true 
+
+  vars:
+    create_group: true
+    group_name: central_block
+    create_user: true
+    username: labuser
+
+  tasks:
+    - name: create group 
+      group: 
+        name: "{{ group_name }}"
+        state: present
+      when: create_group
+      register: group_creation 
+
+    - name: show group creation result
+      debug:
+        msg: "group {{ group_name }} was {{ 'created' if group_creation.changed else 'already exists' }}"
+
+    - name: create a user 
+      user: 
+       name: "{{ username }}"
+       state: present
+       groups: "{{ group_name }}"
+       append: yes 
+      register: user_creation
+
+    - name: show user creation result  
+      debug:
+       msg: >
+        'User {{ username }} was 
+        {% if user_creation.changed %} created or added to group {% else %} already exists in group{% endif%}' 
+
+    - name: Add user to group if not already a member 
+      user:
+        name: "{{ username }}"
+        groups: "{{ group_name }}"
+        append: yes 
+      when: "'{{ group_name }}' not in user_creation.groups | default([])"
+      register: user_group_update 
+    
+    - name: Show user group update result 
+      debug:
+        msg:  " User '{{ username }}' was add to group '{{ group_name }}'"
+      when: user_group_update is defined and user_group_update.changed
+        
+
+    

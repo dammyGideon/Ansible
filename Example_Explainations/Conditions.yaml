@@ -1,0 +1,10 @@
+- name: conditions 
+  hosts: docker_nodes
+  become: true
+
+  tasks: 
+   - name: learn conditions 
+     apt:
+        name: nginx
+        state: present
+     when: ansible_facts['distribution'] == "Ubuntu" 

@@ -1,0 +1,9 @@
+- name: Create dev1
+  user:
+    name: dev1
+    state: present
+
+- name: Create dev2
+  user:
+    name: dev2
+    state: present

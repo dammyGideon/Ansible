@@ -1,0 +1,54 @@
+- name: LAB 1 - Create Users and Groups
+  hosts: docker_nodes
+  become: true
+
+  vars:
+    groups_list:
+      - developers
+      - devops
+
+    users:
+      - name: alice
+        groups: developers
+      - name: bob
+        groups: developers
+      - name: charlie
+        groups: devops
+
+  tasks:
+
+    # Ensure basic user management tools are installed
+    - name: Ensure user management tools are installed
+      apt:
+        name: passwd
+        state: present
+        update_cache: yes
+
+    # Create groups
+    - name: Create groups
+      group:
+        name: "{{ item }}"
+        state: present
+      loop: "{{ groups_list }}"
+      register: group_result
+
+    - name: Show group creation results
+      debug:
+        msg: "Group {{ item.item }} was {{ 'created' if item.changed else 'already present' }}"
+      loop: "{{ group_result.results }}"
+
+    # Create users and ensure they are in the correct group
+    - name: Create users and assign to groups
+      user:
+        name: "{{ item.name }}"
+        groups: "{{ item.groups }}"
+        append: yes           # Important: keeps existing groups and adds new one
+        state: present
+        create_home: yes
+      loop: "{{ users }}"
+      register: user_result
+
+    - name: Show user creation results
+      debug:
+        msg: "User {{ item.item.name }} was {{ 'created or updated with group' if item.changed else 'already existed with correct group' }}"
+      loop: "{{ user_result.results }}"

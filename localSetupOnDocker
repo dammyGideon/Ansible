@@ -1,0 +1,118 @@
+🐳 Setup: Create Your Local Ansible Lab with Docker
+Step 1 — Create a network
+docker network create ansible-net
+
+Step 2 — Create the control node
+docker run -it --name control-node --network ansible-net -v C:\Users\HP\Desktop\DevOps-Bootcamp\Ansible:/ansible ubuntu:22.04 bash
+
+
+Inside it:
+
+apt update
+apt install sudo ssh ansible python3 -y
+
+Step 3 — Create managed nodes
+
+Open new terminal tabs:
+
+Node 1:
+docker run -d --name node1 --network ansible-net --hostname node1 ubuntu:22.04 sleep infinity
+
+Node 2:
+docker run -d --name node2 --network ansible-net --hostname node2 ubuntu:22.04 sleep infinity
+
+
+Now enter each:
+
+docker exec -it node1 bash
+apt update
+apt install openssh-server sudo -y
+service ssh start
+passwd
+exit
+
+#note if ssh still fails run 
+
+mkdir -p /run/sshd
+service ssh restart
+
+# if we get this 
+
+# ssh root@node2 i am getting . 
+# and you said i shouse 123456 
+# root@11718afb74a5:/# ssh root@node2 root@node2's password:
+#  Permission denied, please try again.
+#  root@node2's password: but it not going remember
+
+#========================Do========
+nano /etc/ssh/sshd_config
+#PermitRootLogin prohibit-password 
+change it to PermitRootLogin yes
+#also enable 
+PasswordAuthentication yes
+mkdir -p /run/sshd
+service ssh restart
+
+
+
+#================
+
+
+#============================
+# ansible all -i inventory.ini -m ping --ask-pass
+# SSH password:
+# node1 | FAILED! => {
+#     "msg": "to use the 'ssh' connection type with passwords, you must install the sshpass program"
+# }
+# node2 | FAILED! => {
+#     "msg": "to use the 'ssh' connection type with passwords, you must install the sshpass program"
+# }
+# this error is normal when using password-based SSH in Ansible
+
+Solution:Install sshpass on the control node:
+
+bash
+apt install sshpass -y
+#========================
+
+
+Do the same for node2.
+
+Step 4 — Set root password for both nodes
+
+Inside each node container:
+
+passwd
+# set password to: 123456
+
+Step 5 — From control-node: Test SSH Connectivity
+
+Back in control-node:
+
+ssh root@node1
+ssh root@node2
+
+
+(Enter the password 123456)
+
+If both work → environment ready 🎉
+
+🧪 Inventory File for Local Docker Lab
+
+Inside control-node, create:
+
+mkdir lab
+cd lab
+nano inventory.ini
+
+
+Add:
+
+[docker_nodes]
+node1 ansible_user=root ansible_password=123456
+node2 ansible_user=root ansible_password=123456
+
+
+Test:
+
+ansible all -i inventory.ini -m ping --ask-pass

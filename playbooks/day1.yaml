@@ -1,0 +1,31 @@
+- name: Practice way to learn 
+  hosts: docker_nodes
+  become: true
+
+  vars:
+    username: devuser
+    pkg: nginx
+
+  tasks:
+   - name: Ensure  devuser exists
+     user:
+      name: "{{ username }}"
+      state: present 
+   - name: install nginx
+     apt:
+      name: "{{ pkg }}"
+      state: present
+      update_cache: true
+
+   - name: Start and enable nginx
+     service:
+       name: "{{ pkg }}"
+       state: started
+       enabled: true  
+   - name: check if /etc/passwd exists
+     stat:
+       path: /etc/passwd
+     register: passwd_info
+  #  - name:
+  #    debug:
+  #     msg: "This server is running {{ansible_facts['distribution']}} {{ ansible_facts['distribution_version'] }}"
